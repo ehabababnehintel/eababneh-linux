@@ -708,6 +708,8 @@ static bool smca_should_log_poll_error(struct mce *m)
 
 	m->status = mce_rdmsrq(MSR_AMD64_SMCA_MCx_DESTAT(m->bank));
 	if ((m->status & MCI_STATUS_VAL) && (m->status & MCI_STATUS_DEFERRED)) {
+		pr_info_ratelimited("MCE: SMCA deferred error bank=%u status=%llx, enabling DEADDR read\n",
+				    m->bank, m->status);
 		m->kflags |= MCE_CHECK_DFR_REGS;
 		return true;
 	}
@@ -2238,6 +2240,10 @@ void mca_bsp_init(struct cpuinfo_x86 *c)
 	mce_flags.overflow_recov = cpu_feature_enabled(X86_FEATURE_OVERFLOW_RECOV);
 	mce_flags.succor	 = cpu_feature_enabled(X86_FEATURE_SUCCOR);
 	mce_flags.smca		 = cpu_feature_enabled(X86_FEATURE_SMCA);
+	pr_info("MCE: CPU vendor=%s(%u) family=%u model=%u stepping=%u SMCA=%u\n",
+		c->x86_vendor_id, c->x86_vendor, c->x86, c->x86_model,
+		c->x86_stepping,
+		mce_flags.smca);
 
 	if (mce_flags.smca)
 		smca_bsp_init();
